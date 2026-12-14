@@ -7,8 +7,8 @@ import { INSTAGRAM_MENSAJE, INSTAGRAM_USUARIO } from "@/lib/contacto";
 // Lo vivo de la pagina: elegir dia y horas de la Sala A y ver el total. Disponibilidad de ejemplo.
 // DEMOSTRACION: no envia nada ni llama a ninguna API (ni api.releven.cc ni URiT). Los avisos estan apagados.
 // El estudio no publica correo: la reserva se escribe por Instagram. Al pulsar se copia el mensaje con el
-// dia y las horas y se abre el chat del estudio. Pago, cancelaciones y devoluciones no se escriben aqui:
-// los fija el portal de reservas.
+// dia y las horas y se abre el chat del estudio. Tarifas, disponibilidad final y confirmacion de bloque
+// se cierran por Instagram con el estudio (o por el portal de reservas habilitado para miembros).
 const PRICE = 30000;
 const OPEN = 8;
 const CLOSE = 22;
@@ -84,7 +84,7 @@ export function Reserva() {
         </p>
         <ul className="stub__lines">
           <li>Batería, backline y monitoreo incluidos</li>
-          <li>Pago, cambios y devoluciones: según las condiciones del portal de reservas</li>
+          <li>Las tarifas, disponibilidad final y confirmación de bloque se confirman directamente por Instagram con el estudio (o a través del portal de reservas habilitado para miembros)</li>
         </ul>
         <a
           className="btn stub__go"

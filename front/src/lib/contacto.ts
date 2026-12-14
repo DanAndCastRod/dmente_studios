@@ -23,5 +23,9 @@ export const CIUDAD_CORTA = "Pereira";
 
 export const CIUDAD = `${CIUDAD_CORTA}, Risaralda, Colombia`;
 
-/** Unica mencion de Releven en el sitio: "Casa de Releven", al pie. */
+/** Enlace al colectivo matriz Releven para el sello del pie. */
 export const RELEVEN_URL = "https://releven.cc";
+
+/** Enlace a URiT, proveedor tecnologico del ecosistema. */
+export const URIT_URL = "https://urit.services";
+

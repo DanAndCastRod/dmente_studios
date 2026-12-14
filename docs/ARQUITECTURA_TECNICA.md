@@ -1,104 +1,63 @@
-# Arquitectura Técnica — D'mente Estudio Landing Page
+# Arquitectura Tecnica v6 — D'mente Estudio
 
-## 1. Diagrama de Componentes
+Especificacion tecnica vigente de la landing v6 desplegada como sitio estatico en Cloudflare Pages (`https://dmente.releven.cc`).
 
-```
-layout.tsx (RootLayout)
-├── BookingProvider          ← Context global para el modal de reservas
-│   ├── Navbar               ← Fija, z-50, backdrop-blur
-│   ├── <main>
-│   │   └── page.tsx
-│   │       ├── Hero         ← min-h-screen, imagen de fondo + overlay
-│   │       ├── Services     ← Grid 2 columnas (Ensayo | Producción)
-│   │       ├── GearShowcase ← Grid 2 columnas (Imagen | Lista de gear)
-│   │       └── Booking      ← Tarjetas interactivas + CTA
-│   ├── Footer               ← 4 columnas, co-branding Releven
-│   └── BookingModal         ← Overlay z-100, 2 servicios → Google Calendar
-```
+## 1. Estructura de Modulos (`front/src/`)
 
-## 2. Flujo de Estado del Modal de Reservas
-
-```
-BookingContext.tsx
-├── isOpen: boolean
-├── openBooking(): void     ← Llamado por Navbar, Services, Booking
-└── closeBooking(): void    ← Llamado por BookingModal (X o backdrop)
-
-Componentes que consumen el contexto:
-├── Navbar.tsx        → botón "Reserva tu Sesión" (desktop + mobile)
-├── Services.tsx      → links "RESERVAR BLOQUE" y "AGENDAR SESIÓN"
-├── Booking.tsx       → tarjetas "ENSAYO" y "PRODUCCIÓN"
-└── BookingModal.tsx  → renderiza/oculta el modal + redirige a Google Calendar
+```text
+front/src/
+├── app/
+│   ├── layout.tsx          # RootLayout, metadata SEO/OG y fuentes Anton + Archivo
+│   ├── page.tsx            # Estructura semantica de secciones, copy y footer de ecosistema
+│   └── v6.css              # Tokens (:root), campos planos, grid y responsive breakpoints
+├── components/
+│   ├── motor.tsx           # Orquestacion client-side: GSAP + ScrollTrigger + Lenis + montaje WebGL
+│   ├── nav-movil.tsx       # Menu movil accesible (#d-nav-drawer) con SVG limpio
+│   ├── reserva.tsx         # Calculadora/demo local de reserva (sin llamadas externas)
+│   └── ui/
+│       └── number-ticker.tsx
+├── gl/
+│   └── sala.ts             # Lienzo WebGL unico (Three.js): fondo magenta, shaders de fotos y vumetro LED
+└── lib/
+    ├── contacto.ts         # Constantes de contacto, Instagram y enlaces Releven / URiT
+    └── fotos.ts            # Inventario de assets y textos alternativos bajo front/public/sala/
 ```
 
-## 3. Design Tokens (globals.css)
+## 2. Capas Principales
 
-Los tokens están definidos usando la directiva `@theme` de Tailwind CSS v4:
+### A. Presentacion y Estilos (`front/src/app/layout.tsx`, `front/src/app/v6.css`, `front/src/app/page.tsx`)
+- **Tipografia**: Next.js carga `Anton` (`--font-anton`, weight `400`) para titulares display y `Archivo` (`--font-archivo`, weights `400`, `600`, `700`) para lectura tecnica.
+- **Campos planos y tokens**: `:root` define `--bg: #0b0709`, `--ink: #f7f0f0`, `--mag: #ff2d95`, `--mag-deep: #b80f62`, `--bone: #efe7e1`, `--black: #0b0709` y `--muted: #d3c6cb`.
+- **Navegacion responsive**:
+  - En desktop (`>= 900px`), `.d-nav__links` ofrece saltos directos a `#sala`, `#estudio`, `#equipo` y `#reservar`, junto al boton fijo `.d-cta`.
+  - En tableta/movil (`<= 899px`), `NavMovil` (`front/src/components/nav-movil.tsx`) despliega el panel `#d-nav-drawer` desde `.d-nav__toggle` con cierre por tecla `Escape` o cambio de viewport, manteniendo el enlace `#reservar` siempre visible en `.d-cta`.
+  - En pantallas compactas (`<= 420px`), `.d-mega` reduce su escala a `min(17.8vw, 19svh)` con `padding-right: 12px` para garantizar margen limpio sobre el campo magenta derecho.
 
-```css
-@theme {
-  --color-primary-neon: #5B2C6F;
-  --color-bg-abyss: #0A0A0A;
-  --color-surface-dark: #1A1A1A;
-  --color-accent-cyan: #00FFFF;
-  --color-text-main: #F5F5F5;
-  --font-display: 'Monument Extended', 'Syncopate', sans-serif;
-  --font-body: 'Montserrat', 'Inter', sans-serif;
-}
-```
+### B. Motor de Movimiento (`front/src/components/motor.tsx`)
+- Usa **GSAP** + **ScrollTrigger** y **Lenis** (`lerp: 0.14`, `wheelMultiplier: 1.05`) para desplazamiento suave hacia anclas `#sala`, `#estudio`, `#equipo`, `#reservar` (incluyendo los enlaces de `#d-nav-drawer`, siempre montados en el DOM).
+- Respeta `prefers-reduced-motion: reduce`: si esta activo, agrega la clase `.gl-off` al documento y omite las animaciones e instancia WebGL.
 
-Clases utility personalizadas:
-- `.glow-btn` — Box-shadow púrpura en hover
-- `.glow-btn-cyan` — Box-shadow cian en hover
+### C. Lienzo WebGL (`front/src/gl/sala.ts`)
+- **Three.js** monta un unico `<canvas>` fijo dentro de `.d-gl` (`z-index: 1`) entre el fondo (`z-index: -1`) y el texto (`z-index: 2`):
+  1. Campo de portada con ruido procedural posterizado y lineas de barrido moduladas por velocidad de scroll y puntero.
+  2. Redibujo de cada imagen `img[data-gl]` mediante `ShaderMaterial` (duotono magenta tramado, separacion RGB por velocidad de scroll y enfoque real bajo el cursor).
+  3. Vumetro de barras LED (`InstancedMesh`) reactivo al scroll y al puntero.
+- Gestiona `ACESFilmicToneMapping`, `SRGBColorSpace` y limpieza (`destroy`) de geometrias, materiales y texturas.
 
-Textura de ruido: SVG inline como `background-image` en el `body` al 3% de opacidad.
+### D. Modulo `Reserva` (`front/src/components/reserva.tsx`)
+- Selector interactivo local (fecha, hora y duracion en sala) pensado como maqueta funcional de UX sin llamadas a `api.releven.cc` ni a servicios de URiT.
+- Informa que tarifas, disponibilidad final y confirmacion de bloque se validan directamente por Instagram con el estudio o mediante el portal de reservas habilitado para miembros, enlazando hacia la cuenta oficial configurada en `front/src/lib/contacto.ts`.
 
-## 4. Configuración de Build (next.config.ts)
+## 3. Ecosistema y Despliegue (Cloudflare Pages)
 
-```typescript
-const nextConfig: NextConfig = {
-  output: 'export',       // SSG (Static Site Generation)
-  images: {
-    unoptimized: true,     // Requerido para static export
-  },
-};
-```
-
-- `output: 'export'` genera HTML estático en `/out` compatible con Cloudflare Pages.
-- `images.unoptimized` desactiva el Image Optimization Server de Next.js (no disponible en hosting estático).
-
-## 5. Google Fonts (layout.tsx)
-
-```typescript
-const montserrat = Montserrat({ weight: ["400", "600"] });  // Body text
-const syncopate = Syncopate({ weight: ["400", "700"] });     // Display headers
-```
-
-Ambas fuentes se cargan como CSS variables (`--font-montserrat`, `--font-syncopate`) y se aplican vía las clases Tailwind en `globals.css`.
-
-## 6. Assets Visuales
-
-Los assets actuales son imágenes generadas por IA como placeholders:
-
-| Archivo | Uso | Sección |
-|---|---|---|
-| `dmente_hero_console_*.png` | Consola de mezcla, fondo del Hero + tarjeta Producción | Hero, Services |
-| `dmente_rehearsal_drums_*.png` | Batería con iluminación fucsia | Services (Ensayo) |
-| `dmente_gear_showcase_*.png` | Micrófono + interfaz de audio en macro | GearShowcase |
-
-> **Nota:** Estos assets deben ser reemplazados con fotografía real del estudio cuando esté disponible. Las imágenes viven en `front/public/images/`.
-
-## 7. SEO
-
-Configurado en `layout.tsx`:
-
-```typescript
-export const metadata: Metadata = {
-  title: "D'mente Estudio | La Hipnosis del Sonido",
-  description: "Grabación, producción y salas de ensayo de alto nivel en Pereira...",
-};
-```
-
-- `<html lang="es">` para contenido en español
-- Heading hierarchy: un solo `<h1>` en Hero, `<h2>` por sección
-- Semantic HTML: `<nav>`, `<main>`, `<section>`, `<footer>`
+- **`front/next.config.ts`**:
+  ```typescript
+  const nextConfig: NextConfig = {
+    output: 'export',
+    images: {
+      unoptimized: true,
+    },
+  };
+  ```
+- Generacion estatica en `front/out/` apta para despliegue directo en Cloudflare Pages (`dmente.releven.cc`).
+- El footer en `front/src/app/page.tsx` mantiene la marca `"Casa de Releven"` (`https://releven.cc`) con insignia SVG minimalista y el credito `"Tecnologia URiT"` (`https://urit.services`).
