@@ -1,7 +1,8 @@
 import { Reserva } from "@/components/reserva";
 import { Motor } from "@/components/motor";
+import { NavMovil } from "@/components/nav-movil";
 import { FOTOS, type Foto } from "@/lib/fotos";
-import { CIUDAD, CIUDAD_CORTA, INSTAGRAM_MENSAJE, INSTAGRAM_PERFIL, INSTAGRAM_USUARIO, RELEVEN_URL } from "@/lib/contacto";
+import { CIUDAD, CIUDAD_CORTA, INSTAGRAM_MENSAJE, INSTAGRAM_PERFIL, INSTAGRAM_USUARIO, RELEVEN_URL, URIT_URL } from "@/lib/contacto";
 
 // D'mente v6, "cruda y vibrante": energia de sala de ensayo. Anton enorme en mayusculas, campos planos de
 // magenta, cortes sin transicion y un lienzo WebGL (src/gl/sala.ts) que redibuja la luz de la sala y cada foto
@@ -64,7 +65,7 @@ const EQUIPO = [
 const FAQ = [
   ["¿Qué incluye la sala?", "Batería, backline de guitarra y bajo, micrófonos, monitoreo y la sala aislada. Trae tus instrumentos, platillos y cables si prefieres los tuyos."],
   ["¿Cómo reservo?", `Elige el día y las horas aquí y escríbenos por Instagram, a @${INSTAGRAM_USUARIO}. La reserva queda a tu nombre cuando el estudio la confirma.`],
-  ["¿Cómo pago, cambio o cancelo?", "Según las condiciones del portal de reservas, que ves antes de confirmar."],
+  ["¿Cómo pago, cambio o cancelo?", "Las tarifas, disponibilidad final y confirmación de bloque se confirman directamente por Instagram con el estudio (o a través del portal de reservas habilitado para miembros)."],
   ["¿Puedo grabar el ensayo?", "Sí. Escríbenos antes para dejar listo el puesto de grabación; se cotiza aparte de la sala."],
 ];
 
@@ -109,6 +110,7 @@ export default function Home() {
           <a href="#equipo">Equipo</a>
           <a href="#reservar">Reservas</a>
         </div>
+        <NavMovil />
       </nav>
       {/* Fuera de la barra: la barra se esconde al bajar y el boton se queda siempre a la vista. */}
       <a className="d-btn d-btn--sm d-cta" href="#reservar">
@@ -313,12 +315,52 @@ export default function Home() {
         <p className="d-foot__name" aria-hidden="true">
           <span data-name="D'mente" />
         </p>
-        <p className="d-wrap d-foot__end">
+        <div className="d-wrap d-foot__end">
           <span>© 2026 D&apos;mente Estudio</span>
-          <a className="d-ln" href={RELEVEN_URL}>
-            Casa de Releven
-          </a>
-        </p>
+          <span className="d-foot__seals">
+            <a
+              className="d-ln d-foot__badge"
+              href={RELEVEN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg
+                className="d-foot__mark"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect
+                  x="1.5"
+                  y="1.5"
+                  width="21"
+                  height="21"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                />
+                <path
+                  d="M7 17.5V6.5h6.5c2.2 0 3.5 1.2 3.5 3.1 0 1.6-.9 2.7-2.4 3l2.9 4.9h-2.8l-2.5-4.5H9.5v4.5H7Zm2.5-6.6h3.7c.9 0 1.4-.4 1.4-1.2s-.5-1.2-1.4-1.2H9.5v2.4Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span>Casa de Releven</span>
+            </a>
+            <span className="d-foot__sep" aria-hidden="true">
+              /
+            </span>
+            <a
+              className="d-ln d-foot__urit"
+              href={URIT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Tecnología URiT
+            </a>
+          </span>
+        </div>
       </footer>
 
       <Motor />
