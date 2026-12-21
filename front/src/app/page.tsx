@@ -1,4 +1,5 @@
 import { Reserva } from "@/components/reserva";
+import { MuestraSala } from "@/components/muestra-sala";
 import { Motor } from "@/components/motor";
 import { NavMovil } from "@/components/nav-movil";
 import { FOTOS, type Foto } from "@/lib/fotos";
@@ -175,6 +176,9 @@ export default function Home() {
                 </div>
               ))}
             </dl>
+          </div>
+          <div className="d-wrap" data-hit="self">
+            <MuestraSala />
           </div>
         </section>
 
