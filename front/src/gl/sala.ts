@@ -65,6 +65,7 @@ uniform vec2 uRes;
 uniform float uTime;
 uniform float uVel;
 uniform float uBurst;
+uniform float uAudio;
 uniform float uOff;
 uniform vec2 uPointer;
 varying vec2 vUv;
@@ -75,7 +76,7 @@ void main() {
   // Rasgaduras: algunas bandas horizontales se corren de golpe con la velocidad.
   float band = floor(vUv.y * 30.0);
   float on = step(0.7, hash(vec2(band * 1.7, floor(uTime * 9.0))));
-  p.x += (hash(vec2(band, floor(uTime * 14.0))) - 0.5) * (abs(uVel) * 0.5 + uBurst * 0.7) * on;
+  p.x += (hash(vec2(band, floor(uTime * 14.0))) - 0.5) * (abs(uVel) * 0.5 + uBurst * 0.7 + uAudio * 0.45) * on;
 
   vec2 q = p * 1.35;
   float t = uTime * 0.13;
@@ -85,7 +86,7 @@ void main() {
   float heat = smoothstep(0.6, 0.0, distance(vec2(vUv.x * asp, vUv.y), vec2(uPointer.x * asp, uPointer.y)));
   float v = n * 1.3 + heat * 0.5 - 0.34;
   v -= (1.0 - vUv.x) * 0.26;               // el lado del titular queda mas oscuro
-  v += abs(uVel) * 0.12 + uBurst * 0.25;
+  v += abs(uVel) * 0.12 + uBurst * 0.25 + uAudio * 0.38;
   v = clamp(v, 0.0, 1.4);
   v = mix(v, floor(v * 6.0) / 6.0, 0.7);     // bandas duras
 
@@ -162,6 +163,7 @@ uniform vec4 uRect;   // centro x, centro y, ancho, alto (px de camara)
 uniform float uCount;
 uniform float uTime;
 uniform float uVel;
+uniform float uAudio;
 uniform float uPx;
 varying vec2 vB;
 float hash(vec2 p) {
@@ -175,7 +177,8 @@ void main() {
   float lvl = mix(hash(vec2(aI * 91.7, tq)), hash(vec2(aI * 91.7, tq + 1.0)), f * f);
   float env = 0.3 + 0.7 * pow(sin(aI * 3.14159), 0.6);
   float near = smoothstep(0.2, 0.0, abs(aI - uPx));
-  float hgt = clamp((0.1 + 0.5 * lvl) * env + near * 0.45 + abs(uVel) * 0.7 * lvl, 0.04, 1.0);
+  float audioBoost = uAudio * (0.45 + 0.65 * lvl) * (0.45 + 0.55 * env);
+  float hgt = clamp((0.1 + 0.5 * lvl) * env + near * 0.45 + abs(uVel) * 0.7 * lvl + audioBoost, 0.04, 1.0);
   float bw = uRect.z / uCount;
   float x = uRect.x - uRect.z * 0.5 + (aI * (uCount - 1.0) + 0.5) * bw + position.x * bw * 0.6;
   float y = uRect.y - uRect.w * 0.5 + (position.y + 0.5) * uRect.w * hgt;
@@ -237,7 +240,7 @@ export async function createSala(opts: {
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, -10, 10);
   const geo = new PlaneGeometry(1, 1);
-  const shared = { uTime: { value: 0 }, uVel: { value: 0 }, uBurst: { value: 0 } };
+  const shared = { uTime: { value: 0 }, uVel: { value: 0 }, uBurst: { value: 0 }, uAudio: { value: 0 } };
 
   // 1. Campo de la portada
   let field: Mesh | null = null;
@@ -274,6 +277,7 @@ export async function createSala(opts: {
       uniforms: {
         uTime: shared.uTime,
         uVel: shared.uVel,
+        uAudio: shared.uAudio,
         uRect: { value: new Vector4(0, 0, 1, 1) },
         uCount: { value: N },
         uPx: { value: -1 },
@@ -388,6 +392,9 @@ export async function createSala(opts: {
   let time = 0;
   let vel = 0;
   let burst = 0;
+  let audioTarget = 0;
+  let audioLevel = 0;
+  let audioActive = false;
   let lastY = window.scrollY;
   let cleared = false;
   const wake = () => {
@@ -398,11 +405,18 @@ export async function createSala(opts: {
   };
   const onVis = () => wake();
   document.addEventListener("visibilitychange", onVis);
+  const onAudio = (e: Event) => {
+    const detail = (e as CustomEvent<{ level?: number; active?: boolean }>).detail;
+    audioActive = !!detail?.active;
+    audioTarget = audioActive ? Math.max(0, Math.min(1, Number(detail?.level) || 0)) : 0;
+    if (audioActive) wake();
+  };
+  window.addEventListener("dmente:audio-level", onAudio);
 
   function frame(now: number) {
     raf = 0;
     if (document.hidden) return;
-    const any = fieldSeen || photos.some((p) => p.visible);
+    const any = fieldSeen || audioActive || photos.some((p) => p.visible);
     if (!any) {
       // Fuera de pantalla: un ultimo cuadro vacio y se detiene el bucle.
       if (!cleared) {
@@ -421,9 +435,12 @@ export async function createSala(opts: {
     lastY = y;
     vel += (Math.max(-1.6, Math.min(1.6, raw)) - vel) * (1 - Math.exp(-dt * 9));
     burst *= Math.exp(-dt * 5.5);
+    audioLevel += (audioTarget - audioLevel) * (1 - Math.exp(-dt * (audioActive ? 18 : 7)));
+    if (!audioActive && audioLevel < 0.002) audioLevel = 0;
     shared.uTime.value = time;
     shared.uVel.value = vel;
     shared.uBurst.value = burst;
+    shared.uAudio.value = audioLevel;
     const live = now - ptr.at < 4000;
 
     if (field && fieldMat && opts.field) {
@@ -507,6 +524,7 @@ export async function createSala(opts: {
       io.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("dmente:audio-level", onAudio);
       document.removeEventListener("visibilitychange", onVis);
       canvas.removeEventListener("webglcontextlost", onLost);
       for (const p of photos) {
