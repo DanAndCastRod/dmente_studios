@@ -32,8 +32,8 @@ interface ServiceOption {
 
 const FALLBACK_SERVICES: ServiceOption[] = [
   {
-    code: "ensayo-sala-a",
-    name: "Ensayo Sala A",
+    code: "ensayo",
+    name: "Bloque de Ensayo",
     pricePerHour: 30000,
     minMinutes: 60,
     stepMinutes: 60,
@@ -128,6 +128,7 @@ function mapService(s: ReservitService): ServiceOption {
 export function Reserva() {
   const [services, setServices] = useState<ServiceOption[]>(FALLBACK_SERVICES);
   const [serviceCode, setServiceCode] = useState<string>(FALLBACK_SERVICES[0].code);
+  const [resourcesReady, setResourcesReady] = useState(false);
   const [day, setDay] = useState(0);
   const [start, setStart] = useState<number | null>(null);
   const [end, setEnd] = useState<number | null>(null);
@@ -179,8 +180,11 @@ export function Reserva() {
           setServiceCode((prev) =>
             mapped.some((m) => m.code === prev) ? prev : mapped[0].code
           );
+          setResourcesReady(true);
+        } else {
+          setApiMode("fallback");
+          setLiveFreeHours(null);
         }
-        setApiMode("live");
       })
       .catch(() => {
         if (!cancelled) {
@@ -193,8 +197,9 @@ export function Reserva() {
     };
   }, []);
 
-  // 2. Consultar disponibilidad real al cambiar fecha o servicio
+  // 2. Consultar disponibilidad real al cambiar fecha o servicio (solo tras resolver catalogo)
   useEffect(() => {
+    if (!resourcesReady) return;
     let cancelled = false;
     setLoadingAvail(true);
     fetchAvailability(dateYmd, serviceCode)
@@ -214,7 +219,7 @@ export function Reserva() {
     return () => {
       cancelled = true;
     };
-  }, [dateYmd, serviceCode]);
+  }, [dateYmd, resourcesReady, serviceCode]);
 
   const fallbackBusy = useMemo(() => busyFallbackFor(date), [date]);
   const isHourTaken = (h: number) => {

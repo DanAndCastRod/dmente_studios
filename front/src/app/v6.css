@@ -1502,9 +1502,16 @@ button {
     display: none;
   }
   .d-nav {
+    position: absolute;
     grid-template-columns: 1fr auto;
     gap: 10px;
     padding-right: calc(var(--gutter) + 124px);
+  }
+  .d-nav.is-away:not(:focus-within):not(.is-open) {
+    transform: none;
+  }
+  .d-cta {
+    position: absolute;
   }
   .d-nav__mov {
     display: block;

@@ -28,15 +28,20 @@ export function NumberTicker({
       return;
     }
     const controls = animate(current.current, value, {
-      type: "spring",
-      stiffness: 260,
-      damping: 20,
+      duration: 0.24,
+      ease: [0.16, 1, 0.3, 1],
       onUpdate: (v) => {
         current.current = v;
         el.textContent = format(v, prefix);
       },
+      onComplete: () => {
+        current.current = value;
+        el.textContent = format(value, prefix);
+      },
     });
-    return () => controls.stop();
+    return () => {
+      controls.stop();
+    };
   }, [value, prefix]);
 
   return (
